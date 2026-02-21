@@ -1,43 +1,6 @@
-// Friend-like diary responses based on mood & context
-const responses = {
-    sad: [
-        "I'm really glad you told me this. Your feelings matter so much. 💙",
-        "That sounds like a lot to carry. I'm here with you.",
-        "You don't have to go through this alone. What would help you feel a little lighter?",
-        "I hear you. It's okay to feel this way. What's one small thing that might bring comfort?"
-    ],
-    anxious: [
-        "I can feel the weight of this. Let's take it one breath at a time. 🌬️",
-        "You're safe right now. What's one thing you can control in this moment?",
-        "That sounds overwhelming. What's the smallest step you could take?",
-        "I'm here. Your worries are valid. What would ground you right now?"
-    ],
-    stress: [
-        "That's a lot on your plate. What's one tiny thing you could do right now?",
-        "I hear you. You're doing your best. What can wait until tomorrow?",
-        "You're handling so much. What would help you feel a bit lighter?",
-        "Take a breath. What's in your control right now?"
-    ],
-    happy: [
-        "I love seeing you like this! What made today so good? ✨",
-        "Your joy is beautiful! Hold onto this feeling.",
-        "This is wonderful! What do you want to remember most about today?",
-        "I'm so happy for you! What made you smile the biggest?"
-    ],
-    neutral: [
-        "Thanks for sharing this with me. What's on your mind?",
-        "I'm listening. What else are you noticing today?",
-        "What's one thing you learned about yourself today?",
-        "How are you really feeling right now?"
-    ],
-    calm: [
-        "This peaceful energy is lovely. What's working well for you?",
-        "I'm glad you're in this space. What are you grateful for?",
-        "This sounds grounding. What's helping you feel this way?",
-        "Beautiful. What do you want to carry forward from today?"
-    ]
-};
+import { analyzeSentiment } from './sentiment';
 
+// Friend-like diary responses based on mood & context
 const exercises = {
     anxious: "Try this: Breathe in for 4s, hold for 4s, exhale for 4s. 🌬️",
     stress: "Suggestion: Set a timer for 5 mins and focus on just one thing. ⏱️",
@@ -69,8 +32,23 @@ const detectIntent = (text) => {
     const lower = text.toLowerCase();
 
     // Off-topic / Factual / Entertainment requests
-    const offTopicKeywords = ['joke', 'fact', 'weather', 'news', 'code', 'politics', 'sports', 'who are you', 'what are you'];
-    if (offTopicKeywords.some(w => lower.includes(w))) return 'off_topic';
+    const offTopicKeywords = [
+        'joke', 'fact', 'weather', 'news', 'code', 'politics', 'sports',
+        'who is', 'what is', 'where is', 'when did', 'how many', 'capital of',
+        'who are you', 'what are you', 'pm of', 'president of', 'prime minister',
+        'tell me about', 'search for'
+    ];
+
+    // Check for app-related features (Aura, Garden, Achievements, etc.)
+    const appKeywords = ['aura', 'garden', 'achievement', 'streak', 'insight', 'diary', 'journal', 'music', 'song', 'listen'];
+    const isAppRelated = appKeywords.some(w => lower.includes(w));
+
+    // Check if the input looks like a factual question rather than a personal reflection
+    const looksLikeFactualQuestion = (lower.startsWith('who') || lower.startsWith('what') || lower.startsWith('when') || lower.startsWith('where') || lower.startsWith('how')) &&
+        !lower.includes(' i ') && !lower.includes(' my ') && !lower.includes(' me ') && !isAppRelated;
+
+    if ((offTopicKeywords.some(w => lower.includes(w)) && !isAppRelated) || looksLikeFactualQuestion) return 'off_topic';
+    if (isAppRelated) return 'app_feature';
 
     // General activities (sharing an event without explicit emotion)
     const generalKeywords = ['watched', 'ate', 'went', 'played', 'read', 'cooked', 'saw', 'visited', 'bought'];
@@ -83,42 +61,106 @@ const detectIntent = (text) => {
 // eslint-disable-next-line no-unused-vars
 export const generateAuraResponse = (text, mood, userContext, history = []) => {
     const intent = detectIntent(text);
+    const lowerText = text.toLowerCase();
 
     // Handle Off-topic
     if (intent === 'off_topic') {
         const offTopicResponses = [
-            "I'm here mainly to support your reflections. Would you like to share how your day was?",
-            "I'm focusing on your wellbeing right now. How are you feeling today?",
-            "That's outside my journaling focus, but I'm all ears if you want to talk about how you're doing."
+            "I'm here to support your mental wellbeing and journaling, not for general facts. Would you like to talk about your day?",
+            "That's outside my focus! I'm your self-reflection companion. How are you feeling right now?",
+            "I'm specialized in helping you navigate your thoughts and feelings. Shall we get back to your reflection?"
         ];
         return offTopicResponses[Math.floor(Math.random() * offTopicResponses.length)];
     }
 
+    // Handle App Features
+    if (intent === 'app_feature') {
+        if (lowerText.includes('garden')) {
+            return "Aura's Garden is a visual representation of your growth! 🌿 Every time you journal or complete an exercise, your garden grows from a small seed into a mighty tree. It's a reminder of the beautiful consistency you're building.";
+        }
+        if (lowerText.includes('insight')) {
+            return "AI Insights analyze your entries to help you spot patterns in your mood. 📊 It's like having a mirror for your mind, showing you what brings you joy and what might be causing stress.";
+        }
+        if (lowerText.includes('music') || lowerText.includes('song') || lowerText.includes('listen')) {
+            return "I have a collection of calming tracks to help you relax! 🎵 [SHOW_MUSIC]\n\nYou can also find these in the sidebar menu (tap the 🪷 icon) under 'Calm Music'.";
+        }
+        return "I'm Aura, your AI journaling companion. I'm here to help you reflect, grow your garden, and navigate your emotions with empathy. 💙";
+    }
+
+    // 1. Reflective Listening Keyword Extraction
+    // Filter out very short words and common stop words to find a "theme"
+    const stopWords = ['about', 'doing', 'feeling', 'think', 'thought', 'going', 'really', 'just', 'today', 'wanted', 'share', 'listen', 'listen to'];
+    const words = text.split(/\s+/)
+        .map(w => w.replace(/[.,!?]/g, '').toLowerCase())
+        .filter(w => w.length > 4 && !stopWords.includes(w));
+    const reflectionKeyword = words.length > 0 ? words[Math.floor(Math.random() * words.length)] : null;
+
     // Handle General Activity (Steer to emotion)
     if (intent === 'general_activity' && mood === 'neutral') {
         const generalResponses = [
-            "That sounds interesting. How did it make you feel?",
-            "Thanks for sharing. What was the best part of that experience?",
-            "It's good to note these daily moments. Did that leave you feeling rested or energized?"
+            `It sounds like ${reflectionKeyword ? 'focusing on ' + reflectionKeyword : 'that activity'} was a significant part of your day. How did it make you feel?`,
+            `Thanks for sharing that with me. What was the most meaningful part of ${reflectionKeyword ? reflectionKeyword : 'your experience'}?`,
+            `It's good to note these moments. Did ${reflectionKeyword ? reflectionKeyword : 'that'} leave you feeling rested or energized?`
         ];
         return generalResponses[Math.floor(Math.random() * generalResponses.length)];
     }
 
-    // 1. Empathy / Validation (Existing Logic)
-    const moodResponses = responses[mood] || responses.neutral;
+    // 2. Empathic Templates with optional reflection
+    const empathyPool = {
+        sad: [
+            `I'm really glad you shared this path with me. Your feelings about ${reflectionKeyword || 'what happened'} are so valid. 💙`,
+            `That sounds like a heavy burden to carry. I'm sitting here with you.`,
+            `It's okay to not be okay right now. What would help you feel even a tiny bit lighter?`,
+            `I hear the pain in your words. You are being very brave by being honest about this.`
+        ],
+        anxious: [
+            `I can feel the tension in this moment. Let's take it one step at a time, starting with ${reflectionKeyword || 'here'}. 🌬️`,
+            `You're safe in this space. What's one small thing about ${reflectionKeyword || 'your day'} that you can control?`,
+            `That sounds overwhelming to navigate. Your worries matter, but they don't have to define your whole day.`,
+            `I'm here. Breathe with me. We can look at ${reflectionKeyword || 'this'} together when you're ready.`
+        ],
+        stress: [
+            `That's an incredible amount to manage. It's no wonder you're feeling the weight of ${reflectionKeyword || 'everything'}.`,
+            `I hear how hard you're working. What's one small boundary you could set for yourself today?`,
+            `You're doing your absolute best with a lot on your plate. What can we let go of for just five minutes?`,
+            `Take a pause. You've handle so much already. ${reflectionKeyword ? 'This ' + reflectionKeyword : 'Your progress'} is still worth noticing.`
+        ],
+        happy: [
+            `I love the energy in this entry! What's the best part about ${reflectionKeyword || 'your day'}? ✨`,
+            `Your joy is radiant! Hold onto this feeling—you've earned it.`,
+            `This is wonderful to hear! What's something you want to remember most about ${reflectionKeyword || 'this experience'}?`,
+            `I'm so happy for you! It sounds like ${reflectionKeyword || 'this'} really brought a smile to your face.`
+        ],
+        neutral: [
+            `Thank you for trusting me with these thoughts. What else are you noticing about ${reflectionKeyword || 'your day'}?`,
+            `I'm listening. It's interesting to hear about ${reflectionKeyword || 'your experience'}. How does it sit with you?`,
+            `What's one thing you learned or felt deeply today?`,
+            `I'm here for you, no matter what's on your mind.`
+        ],
+        calm: [
+            `This peaceful energy is so centering. What's working well for you regarding ${reflectionKeyword || 'your current space'}?`,
+            `I'm glad you're in such a grounded space. What are you most grateful for in ${reflectionKeyword || 'this moment'}?`,
+            `This sounds incredibly serene. What's helping you maintain this steady feeling?`,
+            `Beautiful. Let's carry this stillness forward together.`
+        ]
+    };
+
+    const moodResponses = empathyPool[mood] || empathyPool.neutral;
     let baseResponse = moodResponses[Math.floor(Math.random() * moodResponses.length)];
 
-    // 2. Context Awareness (Simple injection if available)
+    // 3. Context Awareness (Refined injection)
     if (userContext) {
         const lowerContext = userContext.toLowerCase();
         if ((lowerContext.includes('student') || lowerContext.includes('study')) && (mood === 'stress' || mood === 'anxious')) {
-            baseResponse += " School can be so demanding.";
+            baseResponse += " Being a student is often much harder than people realize.";
         } else if (lowerContext.includes('work') && (mood === 'stress')) {
-            baseResponse += " Work pressure is real.";
+            baseResponse += " Work pressure can feel relentless sometimes. Please remember to breathe.";
+        } else if (lowerContext.includes('parent') && (mood === 'stress' || mood === 'sad')) {
+            baseResponse += " Parenting is a journey of both love and limits. You're doing enough.";
         }
     }
 
-    // 3. Exercise Suggestion (Inline)
+    // 4. Exercise Suggestion (Inline)
     if (exercises[mood]) {
         baseResponse += ` ${exercises[mood]}`;
     }
@@ -176,22 +218,29 @@ export const saveExerciseToDiary = (exerciseType, userResponse) => {
     // 1. Save User's entry to the diary
     saveMessage('user', `[Completed ${exerciseType}]\n${userResponse}`);
 
-    // 2. Extract a simple keyword to reflect back
-    const words = userResponse.split(/\s+/).filter(w => w.length > 4);
-    const keyword = words.length > 0 ? words[Math.floor(Math.random() * words.length)].replace(/[.,!?]/g, '') : 'space';
+    // 2. AI Analysis of the reflection
+    const analysis = analyzeSentiment(userResponse);
+    const mood = analysis.dominant;
 
-    // 3. Generate Aura's reply
-    const auraReplies = [
-        `That sounds like a comforting ${keyword}. You gave your mind a place to rest 🌿`,
-        `Thank you for sharing that ${keyword}. It's wonderful that you took this time for yourself ✨`,
-        `Focusing on ${keyword} is a great step. I'm proud of you for trying this exercise 💙`,
-        `Holding onto that ${keyword} can be very grounding. You did really well 🌟`
-    ];
+    // Extract a theme word
+    const words = userResponse.split(/\s+/).filter(w => w.length > 5);
+    const theme = words.length > 0 ? words[Math.floor(Math.random() * words.length)].replace(/[.,!?]/g, '').toLowerCase() : 'reflection';
 
-    const reply = auraReplies[Math.floor(Math.random() * auraReplies.length)];
+    // 3. Generate Analytical Empathic Response
+    let reply = "";
 
-    // Save Aura's reply slightly delayed to look natural in UI if they open diary immediately
+    if (mood === 'sad' || mood === 'stress' || mood === 'anxious') {
+        reply = `I've analyzed your reflection on ${theme}. It's clear that you're working through some heavy emotions, but focusing on this exercise is a powerful step in your healing. Proud of you. 💙`;
+    } else if (mood === 'happy' || mood === 'calm') {
+        reply = `Your thoughts about ${theme} carry a very positive energy! It's wonderful to see how this exercise helped you tap into that ${mood} headspace. Keep holding onto that. ✨`;
+    } else {
+        reply = `Thank you for sharing your thoughts on ${theme}. Taking the time to process this in detail is exactly what helps your mind recover and grow. 🌿`;
+    }
+
+    // Save Aura's reply slightly delayed
     setTimeout(() => {
         saveMessage('aura', reply);
     }, 500);
+
+    return analysis; // Return for potential UI use
 };

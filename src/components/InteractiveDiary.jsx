@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef, forwardRef, useImperativeHandle } f
 import useSpeechRecognition from '../hooks/useSpeechRecognition';
 import Doodle from './Doodle';
 import { generateAuraResponse, saveMessage, getConversations, detectRisk, careResponses } from '../utils/auraResponses';
+import { analyzeSentiment } from '../utils/sentiment';
 import SafetyCheckInCard from './SafetyCheckInCard';
 import CareBreathingAnimation from './CareBreathingAnimation';
 import HelplineButton from './HelplineButton';
@@ -18,6 +19,7 @@ const InteractiveDiary = forwardRef(({ onAnalyze, userContext, onTriggerExercise
     const [isCareMode, setIsCareMode] = useState(false);
     const [careStep, setCareStep] = useState(null);
     const [showBreathing, setShowBreathing] = useState(false);
+    const [activeMusic, setActiveMusic] = useState(null);
 
 
     const { isListening, transcript, voiceEmotion, startListening, stopListening, hasRecognitionSupport } = useSpeechRecognition();
@@ -67,15 +69,6 @@ const InteractiveDiary = forwardRef(({ onAnalyze, userContext, onTriggerExercise
         "How did I show kindness today?"
     ];
 
-    const detectEmotion = (text) => {
-        const lower = text.toLowerCase();
-        if (lower.match(/stress|overwhelm|pressure|deadline|busy/)) return 'stress';
-        if (lower.match(/sad|depressed|lonely|cry|down/)) return 'sad';
-        if (lower.match(/happy|joy|excited|great|love|wonderful/)) return 'happy';
-        if (lower.match(/anxious|worried|nervous|panic|scared/)) return 'anxious';
-        if (lower.match(/calm|peace|relax|serene/)) return 'calm';
-        return 'neutral';
-    };
 
     const handleMicClick = () => {
         if (isListening) {
@@ -92,7 +85,8 @@ const InteractiveDiary = forwardRef(({ onAnalyze, userContext, onTriggerExercise
         if (!currentText.trim()) return;
 
         const userText = currentText;
-        const mood = detectEmotion(userText);
+        const analysis = analyzeSentiment(userText, voiceEmotion);
+        const mood = analysis.dominant;
 
         // 1. Add User Message immediately
         saveMessage('user', userText);
@@ -204,8 +198,8 @@ const InteractiveDiary = forwardRef(({ onAnalyze, userContext, onTriggerExercise
 
     return (
         <div className="card" style={{
-            height: '110vh',
-            maxHeight: '110vh',
+            height: '100%',
+            minHeight: '650px',
             display: 'flex',
             flexDirection: 'column',
             position: 'relative', // Keep relative for tape/doodles
@@ -367,7 +361,8 @@ const InteractiveDiary = forwardRef(({ onAnalyze, userContext, onTriggerExercise
                     {todayMessages.map((msg, idx) => {
                         const hasExercises = msg.text.includes('[SHOW_EXERCISES]');
                         const hasGames = msg.text.includes('[SHOW_GAMES]');
-                        const displayText = msg.text.replace('[SHOW_EXERCISES]', '').replace('[SHOW_GAMES]', '');
+                        const hasMusic = msg.text.includes('[SHOW_MUSIC]');
+                        const displayText = msg.text.replace('[SHOW_EXERCISES]', '').replace('[SHOW_GAMES]', '').replace('[SHOW_MUSIC]', '');
 
                         return (
                             <div key={idx} className="fade-in" style={{
@@ -430,7 +425,6 @@ const InteractiveDiary = forwardRef(({ onAnalyze, userContext, onTriggerExercise
                                     </div>
                                 )}
 
-                                {/* Render Game Buttons if triggered */}
                                 {hasGames && onTriggerExercise && (
                                     <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', marginTop: '12px' }}>
                                         {[
@@ -455,6 +449,33 @@ const InteractiveDiary = forwardRef(({ onAnalyze, userContext, onTriggerExercise
                                                 }}
                                                 onMouseOver={e => e.target.style.transform = 'scale(1.05)'}
                                                 onMouseOut={e => e.target.style.transform = 'scale(1)'}
+                                            >
+                                                {btn.label}
+                                            </button>
+                                        ))}
+                                    </div>
+                                )}
+
+                                {hasMusic && (
+                                    <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', marginTop: '12px' }}>
+                                        {[{ id: 'lTRiuFIWV54', label: '🎧 Lo-fi', color: '#6a4c93' }, { id: 'DWcJFNfaw9c', label: '🎸 Instrumental', color: '#1982c4' }, { id: 'eKFTSSKCzWA', label: '🍃 Nature', color: '#8ac926' }, { id: '1ZYbU82GVz4', label: '🎹 Piano', color: '#ffca3a' }].map(btn => (
+                                            <button
+                                                key={btn.id}
+                                                onClick={() => setActiveMusic(btn.id)}
+                                                style={{
+                                                    padding: '8px 16px',
+                                                    background: 'white',
+                                                    color: btn.color,
+                                                    border: `2px solid ${btn.color}`,
+                                                    borderRadius: '20px',
+                                                    cursor: 'pointer',
+                                                    fontSize: '0.95rem',
+                                                    fontWeight: '600',
+                                                    transition: 'all 0.2s',
+                                                    fontFamily: 'inherit'
+                                                }}
+                                                onMouseOver={e => e.currentTarget.style.transform = 'scale(1.05)'}
+                                                onMouseOut={e => e.currentTarget.style.transform = 'scale(1)'}
                                             >
                                                 {btn.label}
                                             </button>
@@ -585,6 +606,34 @@ const InteractiveDiary = forwardRef(({ onAnalyze, userContext, onTriggerExercise
 
 
 
+
+            {/* Music Modal */}
+            {activeMusic && (
+                <div style={{
+                    position: 'absolute', top: 0, left: 0, right: 0, bottom: 0,
+                    background: 'rgba(255,255,255,0.95)', zIndex: 100,
+                    display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center',
+                    padding: '20px', animation: 'fadeIn 0.3s ease-out'
+                }}>
+                    <button
+                        onClick={() => setActiveMusic(null)}
+                        style={{ position: 'absolute', top: '20px', right: '20px', background: 'none', border: 'none', cursor: 'pointer', fontSize: '1.5rem' }}
+                    >✕</button>
+                    <h3 style={{ marginBottom: '20px', color: 'hsl(var(--primary))' }}>Playing Calm Music... 🎧</h3>
+                    <div style={{ width: '100%', height: '300px', borderRadius: '20px', overflow: 'hidden', boxShadow: '0 10px 30px rgba(0,0,0,0.1)' }}>
+                        <iframe
+                            key={activeMusic}
+                            src={`https://www.youtube.com/embed/${activeMusic}?autoplay=1&rel=0`}
+                            title="Calm Music"
+                            width="100%"
+                            height="100%"
+                            frameBorder="0"
+                            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                            allowFullScreen
+                        />
+                    </div>
+                </div>
+            )}
 
             <style>{`
                 .typing-dot {

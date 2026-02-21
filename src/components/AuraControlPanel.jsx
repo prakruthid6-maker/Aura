@@ -3,7 +3,7 @@ import TrustedContactSettings from './TrustedContact';
 import { getConversations } from '../utils/auraResponses';
 
 const AuraControlPanel = ({ isOpen, onClose, onLogout, onTriggerExercise, currentUser }) => {
-        const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
+    const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
     const [clearRange, setClearRange] = useState('today');
     const [showClearConfirm, setShowClearConfirm] = useState(false);
     const [toast, setToast] = useState(null);
@@ -47,13 +47,13 @@ const AuraControlPanel = ({ isOpen, onClose, onLogout, onTriggerExercise, curren
             return;
         }
 
-        localStorage.setItem('aura_conversations', JSON.stringify(filtered));
-        
+        localStorage.setItem('aura_journal_conversations', JSON.stringify(filtered));
+
         // Recalculate streak
         if (currentUser) {
             const todayStr = new Date().toISOString().split('T')[0];
             const hasTodayEntry = filtered.some(c => c.date === todayStr);
-            
+
             if (!hasTodayEntry) {
                 const users = JSON.parse(localStorage.getItem('aura_users') || '{}');
                 if (users[currentUser.email]) {
@@ -66,7 +66,7 @@ const AuraControlPanel = ({ isOpen, onClose, onLogout, onTriggerExercise, curren
 
         setShowClearConfirm(false);
         showToast('Selected reflections have been cleared.');
-        
+
         setTimeout(() => {
             window.location.reload();
         }, 1000);
@@ -189,7 +189,7 @@ const AuraControlPanel = ({ isOpen, onClose, onLogout, onTriggerExercise, curren
                             }}>
                                 🗑️ Clear Chat History
                             </h3>
-                            
+
                             {!showClearConfirm ? (
                                 <>
                                     <div style={{ marginBottom: '15px' }}>
@@ -284,6 +284,51 @@ const AuraControlPanel = ({ isOpen, onClose, onLogout, onTriggerExercise, curren
                                     </div>
                                 </div>
                             )}
+                        </section>
+
+                        {/* Professional Support Section */}
+                        <section style={{ marginBottom: '30px' }}>
+                            <h3 style={{
+                                fontFamily: 'var(--font-hand)',
+                                fontSize: '1.3rem',
+                                color: 'hsl(var(--text-dark))',
+                                marginBottom: '15px'
+                            }}>
+                                🏥 Professional Support
+                            </h3>
+                            <button
+                                onClick={() => {
+                                    window.dispatchEvent(new CustomEvent('open-counselors'));
+                                    onClose();
+                                }}
+                                style={{
+                                    width: '100%',
+                                    background: 'linear-gradient(135deg, rgba(162, 210, 255, 0.1), rgba(205, 180, 219, 0.1))',
+                                    border: '2px solid hsl(var(--primary) / 0.3)',
+                                    borderRadius: '15px',
+                                    padding: '15px',
+                                    cursor: 'pointer',
+                                    textAlign: 'left',
+                                    display: 'flex',
+                                    alignItems: 'center',
+                                    gap: '15px',
+                                    transition: 'all 0.2s'
+                                }}
+                                onMouseOver={e => {
+                                    e.currentTarget.style.transform = 'scale(1.02)';
+                                    e.currentTarget.style.boxShadow = '0 4px 15px rgba(0,0,0,0.05)';
+                                }}
+                                onMouseOut={e => {
+                                    e.currentTarget.style.transform = 'scale(1)';
+                                    e.currentTarget.style.boxShadow = 'none';
+                                }}
+                            >
+                                <div style={{ fontSize: '2rem' }}>📍</div>
+                                <div>
+                                    <div style={{ fontWeight: '700', color: 'hsl(var(--primary))' }}>Find Counselors Near Me</div>
+                                    <div style={{ fontSize: '0.85rem', color: '#666' }}>Location-based professional help and helplines</div>
+                                </div>
+                            </button>
                         </section>
 
                         {/* Exercises Section */}

@@ -1,8 +1,9 @@
 import React, { useState } from 'react';
 import PersonalizedExercises from './PersonalizedExercises';
 import MicroCopingActivity from './MicroCopingActivity';
+import { saveExerciseToDiary } from '../utils/auraResponses';
 
-const AIInsight = ({ sentiment, isAnalyzing, fusionLabel, facialMood, onTriggerIntervention, onSaveGratitude, onSaveSelfCompassionNote, onExerciseComplete, onPositiveRemind }) => {
+const AIInsight = ({ sentiment, isAnalyzing, fusionLabel, facialMood, onTriggerIntervention, onExerciseComplete, onPositiveRemind }) => {
     const [isStressRelieved, setIsStressRelieved] = useState(false);
     if (isAnalyzing) {
         return (
@@ -316,9 +317,11 @@ const AIInsight = ({ sentiment, isAnalyzing, fusionLabel, facialMood, onTriggerI
                     {/* Personalized Exercise Card */}
                     <PersonalizedExercises
                         mood={sentiment.dominant}
-                        onSaveGratitude={onSaveGratitude}
-                        onSaveSelfCompassionNote={onSaveSelfCompassionNote}
-                        onTriggerIntervention={onTriggerIntervention}
+                        onSaveToDiary={(exercise, response) => {
+                            const analysis = saveExerciseToDiary(exercise, response);
+                            if (onExerciseComplete) onExerciseComplete();
+                            return analysis;
+                        }}
                     />
 
                     {/* Micro Coping Activity Card */}

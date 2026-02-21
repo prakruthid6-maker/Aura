@@ -93,15 +93,37 @@ const MoodDashboard = ({ history }) => {
             {/* Washi Tape */}
             <div className="tape-strip" style={{ top: '-10px', left: '10px', background: 'rgba(255, 218, 193, 0.4)' }}></div>
 
-            <h3 style={{
-                marginBottom: '1rem',
-                fontWeight: '400',
-                fontFamily: 'var(--font-hand)',
-                fontSize: '1.5rem',
-                color: 'hsl(var(--text-dark))'
-            }}>
-                Your Mood This Week
-            </h3>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+                <h3 style={{
+                    marginBottom: '1rem',
+                    fontWeight: '400',
+                    fontFamily: 'var(--font-hand)',
+                    fontSize: '1.5rem',
+                    color: 'hsl(var(--text-dark))'
+                }}>
+                    Your Mood This Week
+                </h3>
+                <button
+                    onClick={() => window.print()}
+                    style={{
+                        padding: '4px 10px',
+                        background: 'rgba(205, 180, 219, 0.15)',
+                        color: 'hsl(var(--primary))',
+                        borderRadius: '8px',
+                        fontSize: '0.75rem',
+                        fontWeight: '600'
+                    }}
+                    title="Export as PDF/Print"
+                >
+                    📑 Export
+                </button>
+            </div>
+
+            <div className="print-only" style={{ marginBottom: '2rem', textAlign: 'center' }}>
+                <h1 style={{ color: 'hsl(var(--primary))' }}>Aura Wellness Report</h1>
+                <p>Generated for you on {new Date().toLocaleDateString()}</p>
+                <hr style={{ border: '1px solid #eee' }} />
+            </div>
 
             {history.length === 0 ? (
                 <p style={{ fontFamily: 'var(--font-body-hand)', color: 'hsl(var(--text-muted))' }}>

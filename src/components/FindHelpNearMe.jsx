@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 
 const predefinedCounselors = [
+    { name: 'Mysore Mental Health Center', phone: '0821-2444444', city: 'Mysuru', lat: 12.3168, lon: 76.6346 },
     { name: 'NIMHANS Helpline', phone: '080-46110007', city: 'Bangalore', lat: 12.9716, lon: 77.5946 },
     { name: 'Vandrevala Foundation', phone: '1860-2662-345', city: 'Mumbai', lat: 19.0760, lon: 72.8777 },
     { name: 'iCall (TISS)', phone: '9152987821', city: 'Mumbai', lat: 19.0435, lon: 72.8600 },
@@ -50,14 +51,15 @@ const FindHelpNearMe = () => {
     };
 
     return (
-        <div className="fade-in" style={{
+        <div className="find-help-card" style={{
             textAlign: 'center',
             padding: '16px',
             background: 'linear-gradient(135deg, #e0f2f1, #e8eaf6)',
             borderRadius: '16px',
             boxShadow: '0 4px 16px rgba(0,0,0,0.06)',
             margin: '12px auto',
-            maxWidth: '360px'
+            maxWidth: '360px',
+            position: 'relative'
         }}>
             {status === 'idle' && (
                 <button
@@ -163,6 +165,16 @@ const FindHelpNearMe = () => {
             }}>
                 Your location is never stored.
             </p>
+
+            <style>{`
+                .find-help-card {
+                    animation: findHelpFadeIn 0.8s ease-out forwards;
+                }
+                @keyframes findHelpFadeIn {
+                    from { opacity: 0; transform: translateY(10px); }
+                    to { opacity: 1; transform: translateY(0); }
+                }
+            `}</style>
         </div>
     );
 };
